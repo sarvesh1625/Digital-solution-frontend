@@ -6,7 +6,7 @@ import { useAdmin, fmtDate, Status, ErrorBox } from '@/components/admin/AdminCon
 
 interface Overview {
   leads: { total: number; last7: number; last30: number; byStatus: Record<string, number>; byService: { label: string; value: number }[]; bySource: { label: string; value: number }[]; winRate: number | null; pipelineValue: number };
-  followUps: { id: number; name: string; service: string; status: string; nextFollowUpAt: string; nextAction: string | null; overdue: boolean }[];
+  followUps: { id: number; name: string; service: string; status: string; nextFollowUpAt: string; nextAction: string | null; assignee?: string | null; overdue: boolean }[];
   recent: { id: number; name: string; service: string; status: string; leadType: string; createdAt: string }[];
   content: { caseStudies: number; insights: number; subscribers: number };
   traffic: { note: string };
@@ -58,13 +58,13 @@ export default function AdminOverview() {
               <Bars data={Object.entries(data.leads.byStatus).map(([label, value]) => ({ label, value }))} />
             </div>
             <div className="panel">
-              <h2>Upcoming follow-ups</h2>
+              <h2>Follow-up reminders (next 7 days)</h2>
               {data.followUps.length ? (
                 <ul className="timeline">
                   {data.followUps.map((f) => (
                     <li key={f.id}>
                       <Link href={`/admin/leads/${f.id}/`}><strong>{f.name}</strong></Link> · {f.service}
-                      <div className="meta" style={{ color: f.overdue ? 'var(--danger)' : undefined }}>{f.overdue ? 'Overdue: ' : ''}{fmtDate(f.nextFollowUpAt, true)}{f.nextAction ? ` · ${f.nextAction}` : ''}</div>
+                      <div className="meta" style={{ color: f.overdue ? 'var(--danger)' : undefined }}>{f.overdue ? 'Overdue: ' : ''}{fmtDate(f.nextFollowUpAt, true)}{f.nextAction ? ` · ${f.nextAction}` : ''}{f.assignee ? ` · ${f.assignee}` : ''}</div>
                     </li>
                   ))}
                 </ul>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdmin, fmtDate, Status, ErrorBox } from '@/components/admin/AdminContext';
+import { AddReminderForm, ReminderList, REMINDER_EVENT, type Reminder } from '@/components/admin/Reminders';
 
 const LEAD_STATUSES = ['new', 'contacted', 'discovery', 'proposal', 'negotiation', 'won', 'lost'];
 
@@ -19,20 +20,27 @@ export default function LeadDetailPage() {
   const { api, can } = useAdmin();
   const [lead, setLead] = useState<LeadDetail | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [value, setValue] = useState('');
   const [owners, setOwners] = useState<{ id: number; name: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState('');
   const [note, setNote] = useState({ kind: 'note', body: '' });
-  const [follow, setFollow] = useState({ at: '', action: '', value: '' });
   const canWrite = can('leads:write');
 
   const load = useCallback(() => {
-    api<{ item: LeadDetail; notes: Note[] }>(`/leads/${id}`).then((d) => {
+    api<{ item: LeadDetail; notes: Note[]; reminders: Reminder[] }>(`/leads/${id}`).then((d) => {
       setLead(d.item);
       setNotes(d.notes);
-      setFollow({ at: d.item.nextFollowUpAt ? d.item.nextFollowUpAt.slice(0, 16) : '', action: d.item.nextAction || '', value: d.item.estimatedValue?.toString() || '' });
+      setReminders(d.reminders || []);
+      setValue(d.item.estimatedValue?.toString() || '');
     }).catch((e) => setError(e.message));
   }, [api, id]);
+
+  useEffect(() => {
+    window.addEventListener(REMINDER_EVENT, load);
+    return () => window.removeEventListener(REMINDER_EVENT, load);
+  }, [load]);
 
   useEffect(() => { load(); api<{ items: { id: number; name: string }[] }>('/users/assignable').then((d) => setOwners(d.items)).catch(() => {}); }, [load, api]);
 
@@ -119,15 +127,18 @@ export default function LeadDetailPage() {
           </dl>
         </div>
         <div className="panel">
-          <h2>Next action</h2>
-          <form className="form" onSubmit={(e) => { e.preventDefault(); patch({ nextFollowUpAt: follow.at ? new Date(follow.at).toISOString() : null, nextAction: follow.action || null, estimatedValue: follow.value ? Number(follow.value) : null }, 'Follow-up saved'); }}>
-            <div className="form-row">
-              <div className="field"><label htmlFor="fa">Follow-up reminder</label><input id="fa" type="datetime-local" disabled={!canWrite} value={follow.at} onChange={(e) => setFollow({ ...follow, at: e.target.value })} /></div>
-              <div className="field"><label htmlFor="ev">Estimated value (₹)</label><input id="ev" type="number" min={0} disabled={!canWrite} value={follow.value} onChange={(e) => setFollow({ ...follow, value: e.target.value })} /></div>
-            </div>
-            <div className="field"><label htmlFor="na">Next action</label><input id="na" type="text" disabled={!canWrite} placeholder="e.g. Send proposal v2" value={follow.action} onChange={(e) => setFollow({ ...follow, action: e.target.value })} /></div>
-            {canWrite && <button className="btn btn-primary btn-sm" type="submit">Save</button>}
-          </form>
+          <h2>Follow-up reminders</h2>
+          <ReminderList items={reminders} showLead={false} onChange={load} canWrite={canWrite} />
+          {canWrite && (
+            <>
+              <h3 style={{ fontSize: '0.95rem', margin: '1.25rem 0 0.5rem' }}>Add a reminder</h3>
+              <AddReminderForm leadId={lead.id} defaultAssignee={lead.ownerId} onAdded={load} />
+              <form className="toolbar" style={{ marginTop: '1.25rem', marginBottom: 0 }} onSubmit={(e) => { e.preventDefault(); patch({ estimatedValue: value ? Number(value) : null }, 'Estimated value saved'); }}>
+                <div className="field"><label htmlFor="ev">Estimated value (₹)</label><input id="ev" type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} /></div>
+                <button className="btn btn-ghost btn-sm" type="submit" style={{ minHeight: 48 }}>Save value</button>
+              </form>
+            </>
+          )}
         </div>
         <div className="panel">
           <h2>Activity</h2>

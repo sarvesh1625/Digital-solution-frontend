@@ -6,6 +6,9 @@ import { API_URL } from '@/lib/api';
 import { SERVICE_OPTIONS } from '@/lib/services';
 import { useAdmin, fmtDate, Status, ErrorBox } from '@/components/admin/AdminContext';
 import { Icon } from '@/components/Icon';
+import { useRouter } from 'next/navigation';
+import { AddLeadDrawer } from '@/components/admin/AddLeadDrawer';
+import { MyRemindersPanel, REMINDER_EVENT } from '@/components/admin/Reminders';
 
 const LEAD_STATUSES = ['new', 'contacted', 'discovery', 'proposal', 'negotiation', 'won', 'lost'];
 
@@ -13,6 +16,9 @@ interface Lead { id: number; reference: string; name: string; email: string | nu
 
 export default function LeadsPage() {
   const { api, token, can } = useAdmin();
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState({ status: '', service: '', q: '', qualified: '', leadType: '' });
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: Lead[]; total: number; pageSize: number } | null>(null);
@@ -28,7 +34,13 @@ export default function LeadsPage() {
     const p = qs();
     p.set('page', String(page));
     api<{ items: Lead[]; total: number; pageSize: number }>(`/leads?${p}`).then(setData).catch((e) => setError(e.message));
-  }, [api, qs, page]);
+  }, [api, qs, page, reloadKey]);
+
+  useEffect(() => {
+    const bump = () => setReloadKey((k) => k + 1);
+    window.addEventListener(REMINDER_EVENT, bump);
+    return () => window.removeEventListener(REMINDER_EVENT, bump);
+  }, []);
 
   async function exportCsv() {
     const res = await fetch(`${API_URL}/admin/leads/export.csv?${qs()}`, { headers: { Authorization: `Bearer ${token}` } });
@@ -48,8 +60,13 @@ export default function LeadsPage() {
     <>
       <div className="admin-top">
         <h1>Leads & CRM</h1>
-        {can('leads:export') && <button className="btn btn-ghost btn-sm" onClick={exportCsv} type="button"><Icon name="download" size={16} /> Export CSV</button>}
+        <div className="btn-row">
+          {can('leads:write') && <button className="btn btn-primary btn-sm" onClick={() => setAdding(true)} type="button">+ Add lead</button>}
+          {can('leads:export') && <button className="btn btn-ghost btn-sm" onClick={exportCsv} type="button"><Icon name="download" size={16} /> Export CSV</button>}
+        </div>
       </div>
+      {adding && <AddLeadDrawer onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); router.push(`/admin/leads/${id}/`); }} />}
+      <MyRemindersPanel />
       <div className="pipeline" role="group" aria-label="Filter by stage" style={{ marginBottom: '1rem' }}>
         <button type="button" aria-pressed={!filters.status} onClick={() => { setPage(1); setFilters((f) => ({ ...f, status: '' })); }}>All</button>
         {LEAD_STATUSES.map((s) => <button key={s} type="button" aria-pressed={filters.status === s} onClick={() => { setPage(1); setFilters((f) => ({ ...f, status: s })); }}>{s}</button>)}
@@ -57,7 +74,7 @@ export default function LeadsPage() {
       <div className="toolbar">
         <div className="field"><label htmlFor="q">Search</label><input id="q" type="search" placeholder="Name, email, company, phone" value={filters.q} onChange={set('q')} /></div>
         <div className="field"><label htmlFor="svc">Service</label><select id="svc" value={filters.service} onChange={set('service')}><option value="">All</option>{SERVICE_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
-        <div className="field"><label htmlFor="type">Type</label><select id="type" value={filters.leadType} onChange={set('leadType')}><option value="">All</option>{['enquiry', 'call_request', 'proposal_request', 'similar_project', 'checklist_download'].map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></div>
+        <div className="field"><label htmlFor="type">Type</label><select id="type" value={filters.leadType} onChange={set('leadType')}><option value="">All</option>{['enquiry', 'manual', 'call_request', 'proposal_request', 'similar_project', 'checklist_download'].map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></div>
         <div className="field"><label htmlFor="qual">Qualified</label><select id="qual" value={filters.qualified} onChange={set('qualified')}><option value="">Any</option><option value="true">Qualified</option><option value="false">Unqualified</option><option value="unknown">Not assessed</option></select></div>
       </div>
       <ErrorBox error={error} />
@@ -72,11 +89,11 @@ export default function LeadsPage() {
                 <td><Status value={l.status} />{l.qualified === true && <div style={{ fontSize: '0.75rem', color: 'var(--accent-ink)' }}>qualified</div>}{l.qualified === false && <div className="muted" style={{ fontSize: '0.75rem' }}>unqualified</div>}</td>
                 <td>{l.utm.source || l.source || 'direct'}</td>
                 <td>{l.ownerName || <span className="muted">Unassigned</span>}</td>
-                <td>{fmtDate(l.nextFollowUpAt)}</td>
+                <td className={l.nextFollowUpAt && new Date(l.nextFollowUpAt) < new Date() ? 'overdue-text' : undefined}>{l.nextFollowUpAt ? <>{fmtDate(l.nextFollowUpAt, true)}{new Date(l.nextFollowUpAt) < new Date() && <div style={{ fontSize: '0.75rem' }}>Overdue</div>}</> : '—'}</td>
                 <td>{fmtDate(l.createdAt, true)}</td>
               </tr>
             ))}
-            {data && !data.items.length && <tr><td colSpan={7} className="muted">No leads match these filters.</td></tr>}
+            {data && !data.items.length && <tr><td colSpan={7} className="muted">No leads match these filters.{can('leads:write') && <> <button type="button" className="text-link" style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit' }} onClick={() => setAdding(true)}>Add one manually</button></>}</td></tr>}
           </tbody>
         </table>
       </div>

@@ -40,7 +40,7 @@ Every service page follows the blueprint's standard layout: outcome-led hero, wh
 
 ### Admin dashboard (`/admin`)
 
-Overview (lead KPIs, pipeline, sources, follow-ups) · Leads & CRM (stages, owner, qualification, follow-ups, notes timeline, CSV export, privacy deletion) · Projects · Case-study editor (permission checkbox, verified-metrics editor) · Content (insights, pages, FAQs, team, testimonials) · Users & roles · Audit log · Settings · My account (password + MFA setup).
+Overview (lead KPIs, pipeline, sources, follow-up reminders) · Leads & CRM (**+ Add lead** for phone/WhatsApp/referral/walk-in leads, stages, owner, qualification, **follow-up reminders** with Done / +1h / Tomorrow snooze, notes timeline, CSV export, privacy deletion). The sidebar shows a badge with overdue and due-today reminders, and a pop-up (plus optional desktop notification) appears when a reminder falls due while the dashboard is open · Projects · Case-study editor (permission checkbox, verified-metrics editor) · Content (insights, pages, FAQs, team, testimonials) · Users & roles · Audit log · Settings · My account (password + MFA setup).
 
 ## Replace before launch
 
