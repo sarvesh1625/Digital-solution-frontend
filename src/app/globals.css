@@ -378,3 +378,15 @@ table.data tr:hover td { background: #fcfbf8; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 36, 0.45); z-index: 90; display: flex; justify-content: flex-end; }
 .drawer { background: #fff; width: min(620px, 100%); height: 100%; overflow-y: auto; padding: 1.5rem; box-shadow: -20px 0 50px rgba(17, 24, 36, 0.2); }
 .overdue-text { color: var(--danger); font-weight: 600; }
+
+/* ===== Skills ===== */
+.skills-box { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; min-height: 48px; padding: 0.4rem 0.5rem; background: #fff; border: 1.5px solid #c9c1b4; border-radius: 10px; }
+.skills-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.2); }
+.skills-box input { flex: 1 1 140px; border: 0 !important; box-shadow: none !important; min-height: 34px !important; padding: 0.2rem 0.3rem !important; }
+.skill-chip { display: inline-flex; align-items: center; gap: 0.3rem; background: var(--accent-soft); color: var(--accent-ink); border-radius: 999px; padding: 0.25rem 0.65rem; font-size: 0.85rem; font-weight: 600; }
+.skill-chip button { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0.1rem; }
+.skill-chip.small { font-size: 0.72rem; padding: 0.1rem 0.5rem; }
+.skill-chips-inline { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
+.skill-suggestions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.skill-suggest { border: 1px dashed #b9b1a4; background: transparent; border-radius: 999px; padding: 0.2rem 0.6rem; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--ink-soft); }
+.skill-suggest:hover { border-color: var(--accent); color: var(--accent-ink); }

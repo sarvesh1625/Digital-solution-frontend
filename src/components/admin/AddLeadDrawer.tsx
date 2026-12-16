@@ -5,6 +5,7 @@ import type { ApiError } from '@/lib/api';
 import { SERVICE_OPTIONS } from '@/lib/services';
 import { useAdmin } from './AdminContext';
 import { announceReminderChange, defaultDueLocal, localToIso } from './Reminders';
+import { SkillsInput } from './SkillsInput';
 
 const STATUSES = ['new', 'contacted', 'discovery', 'proposal', 'negotiation', 'won', 'lost'];
 const SOURCES = ['Phone call', 'Referral', 'WhatsApp', 'Walk-in', 'Email', 'Event / networking', 'LinkedIn', 'Instagram', 'Facebook', 'Google Business Profile', 'Existing client', 'Other'];
@@ -15,6 +16,7 @@ export function AddLeadDrawer({ onClose, onCreated }: { onClose: () => void; onC
   const [owners, setOwners] = useState<{ id: number; name: string }[]>([]);
   const [v, setV] = useState({ name: '', email: '', phone: '', company: '', website: '', service: '', source: 'Phone call', message: '', budget: '', timeline: '', preferredContact: '', status: 'new', ownerId: user ? String(user.id) : '', estimatedValue: '' });
   const [consent, setConsent] = useState(false);
+  const [skills, setSkills] = useState<string[]>([]);
   const [withReminder, setWithReminder] = useState(true);
   const [rem, setRem] = useState({ due: defaultDueLocal(), note: 'First follow-up call' });
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -56,6 +58,7 @@ export function AddLeadDrawer({ onClose, onCreated }: { onClose: () => void; onC
           ownerId: v.ownerId ? Number(v.ownerId) : null,
           estimatedValue: v.estimatedValue ? Number(v.estimatedValue) : null,
           consent,
+          skills,
           reminder: withReminder ? { dueAt: localToIso(rem.due), note: rem.note || null } : null,
         }),
       });
@@ -95,6 +98,7 @@ export function AddLeadDrawer({ onClose, onCreated }: { onClose: () => void; onC
             </div>
             <div className="field"><label htmlFor="al-source">Source</label><select id="al-source" value={v.source} onChange={set('source')}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></div>
           </div>
+          <SkillsInput id="al-skills" label="Skills needed" value={skills} onChange={setSkills} />
           <div className="field"><label htmlFor="al-msg">Notes about their needs</label><textarea id="al-msg" style={{ minHeight: 90 }} value={v.message} onChange={set('message')} /></div>
           <div className="form-row">
             <div className="field"><label htmlFor="al-status">Stage</label><select id="al-status" value={v.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></div>

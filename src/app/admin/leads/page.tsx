@@ -9,17 +9,19 @@ import { Icon } from '@/components/Icon';
 import { useRouter } from 'next/navigation';
 import { AddLeadDrawer } from '@/components/admin/AddLeadDrawer';
 import { MyRemindersPanel, REMINDER_EVENT } from '@/components/admin/Reminders';
+import { SkillChips, useSkills } from '@/components/admin/SkillsInput';
 
 const LEAD_STATUSES = ['new', 'contacted', 'discovery', 'proposal', 'negotiation', 'won', 'lost'];
 
-interface Lead { id: number; reference: string; name: string; email: string | null; phone: string | null; company: string | null; service: string; status: string; leadType: string; qualified: boolean | null; ownerName?: string | null; utm: { source: string | null }; source: string | null; createdAt: string; nextFollowUpAt: string | null }
+interface Lead { id: number; reference: string; name: string; email: string | null; phone: string | null; company: string | null; service: string; status: string; leadType: string; qualified: boolean | null; ownerName?: string | null; skills?: string[]; utm: { source: string | null }; source: string | null; createdAt: string; nextFollowUpAt: string | null }
 
 export default function LeadsPage() {
   const { api, token, can } = useAdmin();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [filters, setFilters] = useState({ status: '', service: '', q: '', qualified: '', leadType: '' });
+  const [filters, setFilters] = useState({ status: '', service: '', q: '', qualified: '', leadType: '', skill: '' });
+  const { used: usedSkills } = useSkills();
   const [page, setPage] = useState(1);
   const [data, setData] = useState<{ items: Lead[]; total: number; pageSize: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export default function LeadsPage() {
         <div className="field"><label htmlFor="q">Search</label><input id="q" type="search" placeholder="Name, email, company, phone" value={filters.q} onChange={set('q')} /></div>
         <div className="field"><label htmlFor="svc">Service</label><select id="svc" value={filters.service} onChange={set('service')}><option value="">All</option>{SERVICE_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="field"><label htmlFor="type">Type</label><select id="type" value={filters.leadType} onChange={set('leadType')}><option value="">All</option>{['enquiry', 'manual', 'call_request', 'proposal_request', 'similar_project', 'checklist_download'].map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}</select></div>
+        <div className="field"><label htmlFor="skill">Skill</label><select id="skill" value={filters.skill} onChange={set('skill')}><option value="">All skills</option>{usedSkills.map((sk) => <option key={sk.name} value={sk.name}>{sk.name} ({sk.count})</option>)}</select></div>
         <div className="field"><label htmlFor="qual">Qualified</label><select id="qual" value={filters.qualified} onChange={set('qualified')}><option value="">Any</option><option value="true">Qualified</option><option value="false">Unqualified</option><option value="unknown">Not assessed</option></select></div>
       </div>
       <ErrorBox error={error} />
@@ -84,7 +87,7 @@ export default function LeadsPage() {
           <tbody>
             {data?.items.map((l) => (
               <tr key={l.id}>
-                <td><Link href={`/admin/leads/${l.id}/`}><strong>{l.name}</strong></Link><div className="muted" style={{ fontSize: '0.8rem' }}>{l.reference} · {l.company || l.email || l.phone}</div></td>
+                <td><Link href={`/admin/leads/${l.id}/`}><strong>{l.name}</strong></Link><div className="muted" style={{ fontSize: '0.8rem' }}>{l.reference} · {l.company || l.email || l.phone}</div><SkillChips skills={l.skills} /></td>
                 <td>{l.service}<div className="muted" style={{ fontSize: '0.8rem' }}>{l.leadType.replace('_', ' ')}</div></td>
                 <td><Status value={l.status} />{l.qualified === true && <div style={{ fontSize: '0.75rem', color: 'var(--accent-ink)' }}>qualified</div>}{l.qualified === false && <div className="muted" style={{ fontSize: '0.75rem' }}>unqualified</div>}</td>
                 <td>{l.utm.source || l.source || 'direct'}</td>

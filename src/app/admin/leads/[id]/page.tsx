@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAdmin, fmtDate, Status, ErrorBox } from '@/components/admin/AdminContext';
+import { SkillsInput } from '@/components/admin/SkillsInput';
 import { AddReminderForm, ReminderList, REMINDER_EVENT, type Reminder } from '@/components/admin/Reminders';
 
 const LEAD_STATUSES = ['new', 'contacted', 'discovery', 'proposal', 'negotiation', 'won', 'lost'];
 
 interface LeadDetail {
   id: number; reference: string; leadType: string; name: string; email: string | null; phone: string | null; company: string | null; website: string | null; service: string; message: string; budget: string | null; timeline: string | null; preferredContact: string | null; preferredTime: string | null; timezone: string | null; source: string | null; landingPage: string | null; referrer: string | null;
-  utm: Record<string, string | null>; consent: boolean; consentText: string; consentAt: string; marketingOptIn: boolean; status: string; qualified: boolean | null; ownerId: number | null; ownerName?: string; nextFollowUpAt: string | null; nextAction: string | null; estimatedValue: number | null; createdAt: string;
+  utm: Record<string, string | null>; consent: boolean; consentText: string; consentAt: string; marketingOptIn: boolean; status: string; qualified: boolean | null; ownerId: number | null; ownerName?: string; nextFollowUpAt: string | null; nextAction: string | null; estimatedValue: number | null; skills: string[]; createdAt: string;
 }
 interface Note { id: number; kind: string; body: string; authorName: string; createdAt: string }
 
@@ -22,6 +23,8 @@ export default function LeadDetailPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [value, setValue] = useState('');
+  const [skills, setSkills] = useState<string[]>([]);
+  const [skillsDirty, setSkillsDirty] = useState(false);
   const [owners, setOwners] = useState<{ id: number; name: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState('');
@@ -34,6 +37,8 @@ export default function LeadDetailPage() {
       setNotes(d.notes);
       setReminders(d.reminders || []);
       setValue(d.item.estimatedValue?.toString() || '');
+      setSkills(d.item.skills || []);
+      setSkillsDirty(false);
     }).catch((e) => setError(e.message));
   }, [api, id]);
 
@@ -97,6 +102,17 @@ export default function LeadDetailPage() {
             </select>
           </div>
         </div>
+      </div>
+
+      <div className="panel" style={{ marginBottom: '1rem' }}>
+        <h2>Skills</h2>
+        <SkillsInput id="lead-skills" label="Skills this lead needs" value={skills} disabled={!canWrite} onChange={(v) => { setSkills(v); setSkillsDirty(true); }} />
+        {canWrite && (
+          <div className="btn-row" style={{ marginTop: '0.75rem', alignItems: 'center' }}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={!skillsDirty} onClick={() => patch({ skills }, 'Skills saved')}>Save skills</button>
+            {skillsDirty && <span className="muted" style={{ fontSize: '0.85rem' }}>Unsaved changes</span>}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-2">
