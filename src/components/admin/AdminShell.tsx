@@ -10,6 +10,7 @@ import { ReminderToast, useReminderAlerts } from './Reminders';
 const NAV = [
   { href: '/admin/', label: 'Overview', icon: 'home', perm: 'overview:read' },
   { href: '/admin/leads/', label: 'Leads & CRM', icon: 'users', perm: 'leads:read' },
+  { href: '/admin/workforce/', label: 'Workforce leads', icon: 'tool', perm: 'leads:read' },
   { href: '/admin/projects/', label: 'Projects', icon: 'briefcase', perm: 'projects:read' },
   { href: '/admin/case-studies/', label: 'Case studies', icon: 'layers', perm: 'content:read' },
   { href: '/admin/content/', label: 'Content', icon: 'file', perm: 'content:read' },
@@ -25,6 +26,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { summary, toast, dismissToast, enabled } = useReminderAlerts();
   if (!user) return <AdminLogin />;
   const due = summary.overdue + summary.dueSoon;
+  const wfDue = summary.workforce.overdue + summary.workforce.dueSoon;
   return (
     <div className="admin-shell">
       <a href="#admin-main" className="skip-link">Skip to content</a>
@@ -36,6 +38,9 @@ function Shell({ children }: { children: React.ReactNode }) {
               <li key={n.href}>
                 <Link href={n.href} aria-current={(n.href === '/admin/' ? pathname === '/admin/' || pathname === '/admin' : pathname.startsWith(n.href)) ? 'page' : undefined}>
                   <Icon name={n.icon} size={18} /> {n.label}
+                  {n.href === '/admin/workforce/' && enabled && wfDue > 0 && (
+                    <span className="count-badge" style={summary.workforce.overdue ? { background: 'var(--danger)', color: '#fff' } : undefined} aria-label={`${summary.workforce.overdue} overdue, ${summary.workforce.dueSoon} due in the next 24 hours`}>{wfDue}</span>
+                  )}
                   {n.href === '/admin/leads/' && enabled && due > 0 && (
                     <span className="count-badge" style={summary.overdue ? { background: 'var(--danger)', color: '#fff' } : undefined} aria-label={`${summary.overdue} overdue, ${summary.dueSoon} due in the next 24 hours`}>{due}</span>
                   )}

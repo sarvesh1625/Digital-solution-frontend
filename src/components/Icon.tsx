@@ -27,6 +27,7 @@ const paths: Record<string, React.ReactNode> = {
   settings: (<><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>),
   logout: (<><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>),
   briefcase: (<><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V4h6v3M3 12h18" /></>),
+  tool: (<><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" /></>),
   download: (<><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></>),
 };
 

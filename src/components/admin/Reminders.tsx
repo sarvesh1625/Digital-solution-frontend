@@ -6,6 +6,8 @@ import { useAdmin, fmtDate } from './AdminContext';
 
 export interface Reminder {
   id: number;
+  kind?: 'lead' | 'workforce';
+  link?: string;
   leadId: number;
   leadName?: string;
   leadService?: string;
@@ -40,7 +42,7 @@ function relative(iso: string) {
 }
 
 /** List of reminders with Done / Snooze / Delete actions. */
-export function ReminderList({ items, showLead = true, onChange, canWrite }: { items: Reminder[]; showLead?: boolean; onChange: () => void; canWrite: boolean }) {
+export function ReminderList({ items, showLead = true, onChange, canWrite, basePath = '/reminders' }: { items: Reminder[]; showLead?: boolean; onChange: () => void; canWrite: boolean; basePath?: string }) {
   const { api } = useAdmin();
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -49,8 +51,8 @@ export function ReminderList({ items, showLead = true, onChange, canWrite }: { i
     setBusy(r.id);
     setError('');
     try {
-      if (body) await api(`/reminders/${r.id}`, { method: 'PATCH', body: JSON.stringify(body) });
-      else await api(`/reminders/${r.id}`, { method: 'DELETE' });
+      if (body) await api(`${basePath}/${r.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      else await api(`${basePath}/${r.id}`, { method: 'DELETE' });
       onChange();
       announceReminderChange();
     } catch (e) {
@@ -68,7 +70,7 @@ export function ReminderList({ items, showLead = true, onChange, canWrite }: { i
       {error && <div className="alert alert-error" role="alert" style={{ marginBottom: '0.75rem' }}>{error}</div>}
       <ul className="reminder-list">
         {items.map((r) => (
-          <li key={r.id} className={`reminder ${r.status !== 'open' ? 'is-closed' : r.overdue ? 'is-overdue' : ''}`}>
+          <li key={`${r.kind || 'lead'}-${r.id}`} className={`reminder ${r.status !== 'open' ? 'is-closed' : r.overdue ? 'is-overdue' : ''}`}>
             <div style={{ minWidth: 0 }}>
               <div className="reminder-when">
                 {r.status === 'open' ? (
@@ -78,7 +80,7 @@ export function ReminderList({ items, showLead = true, onChange, canWrite }: { i
                 )}
               </div>
               <div>
-                {showLead && <><Link href={`/admin/leads/${r.leadId}/`}><strong>{r.leadName}</strong></Link>{r.leadService ? <span className="muted"> · {r.leadService}</span> : null}{r.note ? ' — ' : ''}</>}
+                {showLead && <><Link href={r.link || `/admin/leads/${r.leadId}/`}><strong>{r.leadName}</strong></Link>{r.leadService ? <span className="muted"> · {r.leadService}</span> : null}{r.note ? ' — ' : ''}</>}
                 {r.note || (!showLead ? <span className="muted">Follow up</span> : null)}
               </div>
               {r.assigneeName && <div className="muted" style={{ fontSize: '0.8rem' }}>Assigned to {r.assigneeName}</div>}
@@ -105,7 +107,7 @@ export function ReminderList({ items, showLead = true, onChange, canWrite }: { i
 }
 
 /** Form to add a reminder to a lead. */
-export function AddReminderForm({ leadId, defaultAssignee, onAdded }: { leadId: number; defaultAssignee: number | null; onAdded: () => void }) {
+export function AddReminderForm({ leadId, defaultAssignee, onAdded, postPath }: { leadId: number; defaultAssignee: number | null; onAdded: () => void; postPath?: string }) {
   const { api } = useAdmin();
   const [owners, setOwners] = useState<{ id: number; name: string }[]>([]);
   const [due, setDue] = useState(defaultDueLocal());
@@ -119,7 +121,7 @@ export function AddReminderForm({ leadId, defaultAssignee, onAdded }: { leadId: 
     if (!due) return setError('Choose a date and time');
     setError('');
     try {
-      await api(`/leads/${leadId}/reminders`, { method: 'POST', body: JSON.stringify({ dueAt: localToIso(due), note: note || null, assignedTo: assignee ? Number(assignee) : null }) });
+      await api(postPath || `/leads/${leadId}/reminders`, { method: 'POST', body: JSON.stringify({ dueAt: localToIso(due), note: note || null, assignedTo: assignee ? Number(assignee) : null }) });
       setNote('');
       setDue(defaultDueLocal());
       onAdded();
@@ -158,16 +160,16 @@ export function AddReminderForm({ leadId, defaultAssignee, onAdded }: { leadId: 
 }
 
 /** "My reminders" panel: overdue + due in the next 24 hours, for the signed-in user (or the whole team). */
-export function MyRemindersPanel() {
+export function MyRemindersPanel({ listPath = '/reminders', basePath = '/reminders', title = 'Follow-up reminders' }: { listPath?: string; basePath?: string; title?: string } = {}) {
   const { api, can } = useAdmin();
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
   const [items, setItems] = useState<Reminder[] | null>(null);
   const load = useCallback(() => {
     Promise.all([
-      api<{ items: Reminder[] }>(`/reminders?scope=${scope}&due=overdue`),
-      api<{ items: Reminder[] }>(`/reminders?scope=${scope}&due=today`),
+      api<{ items: Reminder[] }>(`${listPath}?scope=${scope}&due=overdue`),
+      api<{ items: Reminder[] }>(`${listPath}?scope=${scope}&due=today`),
     ]).then(([a, b]) => setItems([...a.items, ...b.items])).catch(() => setItems([]));
-  }, [api, scope]);
+  }, [api, scope, listPath]);
   useEffect(() => {
     load();
     window.addEventListener(REMINDER_EVENT, load);
@@ -179,7 +181,7 @@ export function MyRemindersPanel() {
     <section className="panel" aria-labelledby="my-rem-h" style={{ marginBottom: '1rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'center', marginBottom: '0.75rem' }}>
         <h2 id="my-rem-h" style={{ margin: 0 }}>
-          Follow-up reminders {overdue > 0 && <span className="count-badge danger">{overdue} overdue</span>}
+          {title} {overdue > 0 && <span className="count-badge danger">{overdue} overdue</span>}
         </h2>
         <div className="pipeline" role="group" aria-label="Whose reminders">
           <button type="button" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>Mine</button>
@@ -187,30 +189,33 @@ export function MyRemindersPanel() {
         </div>
       </div>
       <p className="muted" style={{ fontSize: '0.85rem', marginTop: 0 }}>Overdue and due in the next 24 hours. Assignees also get an email when each reminder falls due, plus a morning digest.</p>
-      {items === null ? <p role="status">Loading…</p> : <ReminderList items={items} onChange={load} canWrite={can('leads:write')} />}
+      {items === null ? <p role="status">Loading…</p> : <ReminderList items={items} onChange={load} canWrite={can('leads:write')} basePath={basePath} />}
     </section>
   );
 }
 
+interface Summary { overdue: number; dueSoon: number; workforce: { overdue: number; dueSoon: number }; latestDue: Reminder[] }
+
 /** Polls reminder counts for the sidebar badge, and pops an in-dashboard (and optional desktop) alert when a reminder falls due. */
 export function useReminderAlerts() {
   const { api, can, user } = useAdmin();
-  const [summary, setSummary] = useState<{ overdue: number; dueSoon: number; latestDue: Reminder[] }>({ overdue: 0, dueSoon: 0, latestDue: [] });
+  const [summary, setSummary] = useState<Summary>({ overdue: 0, dueSoon: 0, workforce: { overdue: 0, dueSoon: 0 }, latestDue: [] });
   const [toast, setToast] = useState<Reminder[]>([]);
-  const seen = useRef<Set<number>>(new Set());
+  const seen = useRef<Set<string>>(new Set());
   const enabled = !!user && can('leads:read');
 
   const poll = useCallback(async () => {
     if (!enabled) return;
     try {
-      const s = await api<{ overdue: number; dueSoon: number; latestDue: Reminder[] }>('/reminders/summary');
-      setSummary(s);
-      let stored: number[] = [];
-      try { stored = JSON.parse(sessionStorage.getItem('agency_seen_reminders') || '[]'); } catch {}
+      const s = await api<Summary>('/reminders/summary');
+      setSummary({ ...s, workforce: s.workforce || { overdue: 0, dueSoon: 0 } });
+      let stored: string[] = [];
+      try { stored = JSON.parse(sessionStorage.getItem('agency_seen_reminders_v2') || '[]'); } catch {}
       stored.forEach((id) => seen.current.add(id));
-      const fresh = s.latestDue.filter((r) => !seen.current.has(r.id));
-      fresh.forEach((r) => seen.current.add(r.id));
-      try { sessionStorage.setItem('agency_seen_reminders', JSON.stringify([...seen.current].slice(-200))); } catch {}
+      const key = (r: Reminder) => `${r.kind || 'lead'}-${r.id}`;
+      const fresh = s.latestDue.filter((r) => !seen.current.has(key(r)));
+      fresh.forEach((r) => seen.current.add(key(r)));
+      try { sessionStorage.setItem('agency_seen_reminders_v2', JSON.stringify([...seen.current].slice(-200))); } catch {}
       if (fresh.length) {
         setToast(fresh);
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -242,7 +247,7 @@ export function ReminderToast({ items, onClose }: { items: Reminder[]; onClose: 
         <button type="button" onClick={onClose} aria-label="Dismiss" style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', fontSize: '1.1rem' }}>✕</button>
       </div>
       <ul style={{ margin: '0.5rem 0', paddingLeft: '1.1rem' }}>
-        {items.slice(0, 4).map((r) => <li key={r.id}><Link href={`/admin/leads/${r.leadId}/`} onClick={onClose}>{r.leadName}</Link>{r.note ? ` — ${r.note}` : ''}</li>)}
+        {items.slice(0, 4).map((r) => <li key={`${r.kind || 'lead'}-${r.id}`}><Link href={r.link || `/admin/leads/${r.leadId}/`} onClick={onClose}>{r.leadName}</Link>{r.note ? ` — ${r.note}` : ''}</li>)}
       </ul>
       {perm === 'default' && (
         <button type="button" className="btn btn-accent btn-sm" onClick={() => Notification.requestPermission().then(setPerm)}>Also alert me on desktop</button>

@@ -390,3 +390,16 @@ table.data tr:hover td { background: #fcfbf8; }
 .skill-suggestions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .skill-suggest { border: 1px dashed #b9b1a4; background: transparent; border-radius: 999px; padding: 0.2rem 0.6rem; font: inherit; font-size: 0.8rem; cursor: pointer; color: var(--ink-soft); }
 .skill-suggest:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+/* ===== Workforce ===== */
+.tab-link { border: 1.5px solid var(--line); background: #fff; padding: 0.5rem 1rem; border-radius: 999px; font-weight: 600; font-size: 0.9rem; text-decoration: none; color: var(--ink); }
+.tab-link[aria-current='page'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.toggle-reg { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 0.25rem 0.65rem; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.toggle-reg.on { background: #dcf5e8; color: #065f46; border-color: #9fdcbf; }
+.toggle-reg:not(.on):hover { border-color: var(--accent); }
+.note-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-wrap { position: relative; }
+.chart-tooltip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.8rem; white-space: nowrap; transform: translate(-50%, -110%); z-index: 5; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.delta-up { color: var(--accent-ink); font-weight: 600; }
+.delta-down { color: var(--danger); font-weight: 600; }

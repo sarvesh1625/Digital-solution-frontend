@@ -6,20 +6,22 @@ import { useAdmin } from './AdminContext';
 export interface SkillCount { name: string; count: number }
 
 /** Loads skill suggestions (defaults + skills already used on leads). */
-export function useSkills() {
+export function useSkills(enabled = true) {
   const { api } = useAdmin();
   const [data, setData] = useState<{ used: SkillCount[]; suggestions: string[] }>({ used: [], suggestions: [] });
   useEffect(() => {
+    if (!enabled) return;
     api<{ used: SkillCount[]; suggestions: string[] }>('/leads/skills').then(setData).catch(() => {});
-  }, [api]);
+  }, [api, enabled]);
   return data;
 }
 
 /** Tag input: type a skill and press Enter or comma, or pick a suggestion. Backspace removes the last tag. */
-export function SkillsInput({ value, onChange, label = 'Skills', id: idProp, disabled }: { value: string[]; onChange: (v: string[]) => void; label?: string; id?: string; disabled?: boolean }) {
+export function SkillsInput({ value, onChange, label = 'Skills', id: idProp, disabled, suggestions: suggestionsProp }: { value: string[]; onChange: (v: string[]) => void; label?: string; id?: string; disabled?: boolean; suggestions?: string[] }) {
   const autoId = useId();
   const id = idProp || `skills-${autoId}`;
-  const { suggestions } = useSkills();
+  const fromApi = useSkills(!suggestionsProp);
+  const suggestions = suggestionsProp ?? fromApi.suggestions;
   const [text, setText] = useState('');
 
   const add = (raw: string) => {
