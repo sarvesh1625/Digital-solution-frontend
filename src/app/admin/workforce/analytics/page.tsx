@@ -1,12 +1,13 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAdmin, ErrorBox } from '@/components/admin/AdminContext';
 import { WorkforceTabs } from '@/components/admin/workforce/shared';
 import { BreakdownBars, TrendChart, type Point } from '@/components/admin/workforce/TrendChart';
 
 interface Analytics {
-  period: 'week' | 'month' | 'year';
+  period: 'day' | 'week' | 'month' | 'year';
   totals: { leads: number; registered: number; notRegistered: number; conversionRate: number; workers: number; users: number; registeredWorkers: number; registeredUsers: number; overdueFollowUps: number; upcomingFollowUps: number };
   current: { label: string; leads: number; registrations: number; prevLabel?: string; prevLeads: number; prevRegistrations: number };
   series: Point[];
@@ -17,6 +18,7 @@ interface Analytics {
 }
 
 const PERIODS = [
+  { v: 'day', l: 'Daily', current: 'Today', prev: 'yesterday' },
   { v: 'week', l: 'Weekly', current: 'This week', prev: 'last week' },
   { v: 'month', l: 'Monthly', current: 'This month', prev: 'last month' },
   { v: 'year', l: 'Yearly', current: 'This year', prev: 'last year' },
@@ -30,7 +32,8 @@ function Delta({ now, before, label }: { now: number; before: number; label: str
 
 export default function WorkforceAnalytics() {
   const { api } = useAdmin();
-  const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month');
+  const router = useRouter();
+  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'year'>('month');
   const [type, setType] = useState('');
   const [data, setData] = useState<Analytics | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +67,11 @@ export default function WorkforceAnalytics() {
             <div className="kpi"><div className="v" style={{ color: data.totals.overdueFollowUps ? 'var(--danger)' : undefined }}>{data.totals.overdueFollowUps}</div><div className="l">Overdue follow-ups</div><div style={{ fontSize: '0.78rem', marginTop: 4 }} className="muted">{data.totals.upcomingFollowUps} upcoming</div></div>
           </div>
           <div style={{ marginBottom: '1rem' }}>
-            <TrendChart data={data.series} title={`${p.l} new leads and registrations (${period === 'year' ? 'last 5 years' : period === 'month' ? 'last 12 months' : 'last 12 weeks'})`} />
+            <TrendChart
+              data={data.series}
+              title={`${p.l} new leads and registrations (${period === 'year' ? 'last 5 years' : period === 'month' ? 'last 12 months' : period === 'week' ? 'last 12 weeks' : 'last 30 days'})`}
+              onSelect={period === 'day' ? (key) => router.push(`/admin/workforce/daily/?date=${key}`) : undefined}
+            />
           </div>
           <div className="grid grid-2">
             <BreakdownBars title="By skill" rows={data.bySkill} />

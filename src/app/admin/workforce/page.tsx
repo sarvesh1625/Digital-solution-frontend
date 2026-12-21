@@ -8,7 +8,7 @@ import { useAdmin, fmtDate, ErrorBox } from '@/components/admin/AdminContext';
 import { MyRemindersPanel, REMINDER_EVENT, announceReminderChange } from '@/components/admin/Reminders';
 import { SkillChips } from '@/components/admin/SkillsInput';
 import { AddWorkforceDrawer } from '@/components/admin/workforce/AddWorkforceDrawer';
-import { WF_STATUSES, WorkforceTabs, TypeBadge, fmtDay, statusLabel, useWfMeta, waLink, type WorkforceLead } from '@/components/admin/workforce/shared';
+import { WF_STATUSES, WorkforceTabs, TypeBadge, fmtDay, statusLabel, timeAgo, useWfMeta, waLink, type WorkforceLead } from '@/components/admin/workforce/shared';
 
 interface Totals { leads: number; registered: number; notRegistered: number; conversionRate: number; workers: number; users: number; overdueFollowUps: number }
 
@@ -25,6 +25,13 @@ export default function WorkforceBoard() {
   const [reload, setReload] = useState(0);
   const [flash, setFlash] = useState('');
   const meta = useWfMeta(reload);
+
+  // Allow links such as ?from=2026-12-21&to=2026-12-21 (used by the Daily view).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const init = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p.get(k) || ''])) as typeof EMPTY;
+    if (Object.values(init).some(Boolean)) setFilters(init);
+  }, []);
 
   const qs = useCallback(() => {
     const p = new URLSearchParams();
@@ -121,7 +128,7 @@ export default function WorkforceBoard() {
       <p className="muted" style={{ fontSize: '0.85rem' }} role="status">{data ? `${data.total} lead${data.total === 1 ? '' : 's'}${active ? ' match these filters' : ''}` : 'Loading…'}</p>
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>Date</th><th>Name &amp; skills</th><th>Location</th><th>Phone</th><th>Age</th><th>Type</th><th>Registered</th><th>Status</th><th>Follow-up</th><th>Note</th></tr></thead>
+          <thead><tr><th>Date</th><th>Name &amp; skills</th><th>Location</th><th>Phone</th><th>Age</th><th>Type</th><th>Registered</th><th>Status</th><th>Last contact</th><th>Follow-up</th><th>Note</th></tr></thead>
           <tbody>
             {data?.items.map((l) => {
               const overdue = l.nextFollowUpAt && new Date(l.nextFollowUpAt) < new Date();
@@ -142,12 +149,13 @@ export default function WorkforceBoard() {
                     {l.registeredAt && <div className="muted" style={{ fontSize: '0.72rem' }}>{fmtDate(l.registeredAt)}</div>}
                   </td>
                   <td><span className={`status status-${l.status === 'registered' ? 'won' : l.status === 'not_interested' ? 'lost' : l.status === 'interested' ? 'proposal' : l.status}`}>{statusLabel(l.status)}</span></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{l.lastContactAt ? <Link href={`/admin/workforce/${l.id}/#history`} title={fmtDate(l.lastContactAt, true)}>{timeAgo(l.lastContactAt)}<div className="muted" style={{ fontSize: '0.72rem' }}>{l.interactions} interaction{l.interactions === 1 ? '' : 's'}</div></Link> : <span className="muted">Never</span>}</td>
                   <td className={overdue ? 'overdue-text' : undefined} style={{ whiteSpace: 'nowrap' }}>{l.nextFollowUpAt ? <>{fmtDate(l.nextFollowUpAt, true)}{overdue && <div style={{ fontSize: '0.72rem' }}>Overdue</div>}</> : '—'}</td>
                   <td className="note-cell" title={l.note || ''}>{l.note || <span className="muted">—</span>}</td>
                 </tr>
               );
             })}
-            {data && !data.items.length && <tr><td colSpan={10} className="muted">{active ? 'No leads match these filters.' : 'No workforce leads yet. Click “+ Add lead” to add the first one.'}</td></tr>}
+            {data && !data.items.length && <tr><td colSpan={11} className="muted">{active ? 'No leads match these filters.' : 'No workforce leads yet. Click “+ Add lead” to add the first one.'}</td></tr>}
           </tbody>
         </table>
       </div>

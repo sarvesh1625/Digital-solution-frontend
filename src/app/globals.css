@@ -403,3 +403,14 @@ table.data tr:hover td { background: #fcfbf8; }
 .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .delta-up { color: var(--accent-ink); font-weight: 600; }
 .delta-down { color: var(--danger); font-weight: 600; }
+
+/* ---------- Workforce: daily view & interaction history ---------- */
+.kind-badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; background: #eef0f3; color: var(--ink); vertical-align: 1px; }
+.kind-call { background: #e3eefb; }
+.kind-whatsapp { background: #e2f4e6; }
+.kind-visit { background: #fdeee2; }
+.kind-status_change { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.day-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1.25rem; }
+.day-nav input[type='date'] { width: auto; flex: 0 0 auto; min-height: 40px; padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.day-group { margin: 1.5rem 0 0.6rem; font-size: 0.95rem; }
+.day-group:first-child { margin-top: 0; }

@@ -23,7 +23,7 @@ function barPath(x: number, y: number, w: number, h: number) {
 }
 
 /** Grouped bars: new leads vs registrations per period, with hover/focus tooltip and a table view. */
-export function TrendChart({ data, title }: { data: Point[]; title: string }) {
+export function TrendChart({ data, title, onSelect, selectedKey }: { data: Point[]; title: string; onSelect?: (key: string) => void; selectedKey?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const [showTable, setShowTable] = useState(false);
   const W = 820, H = 280, L = 40, R = 12, T = 16, B = 44;
@@ -64,10 +64,11 @@ export function TrendChart({ data, title }: { data: Point[]; title: string }) {
               const cx = L + step * i + step / 2;
               const x1 = cx - barW - 1; // 2px surface gap between the pair
               const x2 = cx + 1;
-              const showLabel = data.length <= 12 && (i % (data.length > 8 ? 2 : 1) === 0 || i === data.length - 1);
+              const every = data.length > 12 ? Math.ceil(data.length / 8) : data.length > 8 ? 2 : 1;
+              const showLabel = (data.length - 1 - i) % every === 0;
               return (
                 <g key={d.key}>
-                  {hover === i && <rect x={L + step * i + 2} y={T} width={step - 4} height={plotH} fill="#111824" opacity={0.04} rx={6} />}
+                  {(hover === i || selectedKey === d.key) && <rect x={L + step * i + 1} y={T} width={step - 2} height={plotH} fill="#111824" opacity={selectedKey === d.key ? 0.08 : 0.04} rx={6} />}
                   <path d={barPath(x1, y(d.leads), barW, y(0) - y(d.leads))} fill={C_LEADS} />
                   <path d={barPath(x2, y(d.registrations), barW, y(0) - y(d.registrations))} fill={C_REG} />
                   {showLabel && <text x={cx} y={H - B + 18} textAnchor="middle" fontSize="11" fill="#5b6574">{d.label}</text>}
@@ -79,11 +80,14 @@ export function TrendChart({ data, title }: { data: Point[]; title: string }) {
                     fill="transparent"
                     tabIndex={0}
                     role="button"
-                    aria-label={`${d.label}: ${d.leads} new leads, ${d.registrations} registrations`}
+                    aria-label={`${d.label}: ${d.leads} new leads, ${d.registrations} registrations${onSelect ? '. Press Enter to open this day' : ''}`}
+                    aria-pressed={onSelect ? selectedKey === d.key : undefined}
+                    onClick={onSelect ? () => onSelect(d.key) : undefined}
+                    onKeyDown={onSelect ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(d.key); } } : undefined}
                     onMouseEnter={() => setHover(i)}
                     onFocus={() => setHover(i)}
                     onBlur={() => setHover(null)}
-                    style={{ outline: 'none', cursor: 'default' }}
+                    style={{ outline: 'none', cursor: onSelect ? 'pointer' : 'default' }}
                   />
                 </g>
               );
@@ -94,6 +98,7 @@ export function TrendChart({ data, title }: { data: Point[]; title: string }) {
               <strong>{data[hover].label}</strong>
               <div><i className="legend-swatch" style={{ background: C_LEADS, width: 9, height: 9 }} /> New leads: {data[hover].leads}</div>
               <div><i className="legend-swatch" style={{ background: C_REG, width: 9, height: 9 }} /> Registrations: {data[hover].registrations}</div>
+              {onSelect && <div className="muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>Click to open this day</div>}
             </div>
           )}
         </div>
